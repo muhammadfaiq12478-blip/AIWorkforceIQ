@@ -5,3 +5,4 @@ gTTS
 SpeechRecognition
 reportlab
 openpyxl
+plotly
