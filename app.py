@@ -257,7 +257,7 @@ if not st.session_state.authenticated:
         with st.form("workforceiq_login_form"):
             st.markdown("""<div class="login-form-title">Welcome back</div>
             <div class="login-form-sub">Sign in to your dashboard</div>""", unsafe_allow_html=True)
-            login_username = st.text_input("Email", placeholder="✉  name@company.com")
+            st.text_input("Username", placeholder="Enter your username")
             login_password = st.text_input("Password", type="password", placeholder="Enter your password")
             remember_col, forgot_col = st.columns([1, 1])
             with remember_col:
