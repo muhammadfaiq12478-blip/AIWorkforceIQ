@@ -4,4 +4,4 @@ scikit-learn
 gTTS
 SpeechRecognition
 reportlab
-openpyxl
+openpyxlplotly
