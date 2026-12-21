@@ -1265,6 +1265,236 @@ if page == "Simulator":
 
     # ==========================================
 
+
+    # ==========================================
+    # EMPLOYEE ATTRITION & BUSINESS IMPACT ANALYZER
+    # ==========================================
+    st.divider()
+    st.title("Employee Attrition & Business Impact Analyzer")
+    st.caption("Search an employee, review model-estimated attrition patterns, and plan the cost and continuity impact of a possible departure.")
+
+    if df.empty:
+        st.warning("The active employee dataset is empty. Load employee records first.")
+    else:
+        # Identify supported name / ID columns without inventing employee identities.
+        name_candidates = [c for c in ["EmployeeName", "Employee Name", "Name", "FullName", "Full Name"] if c in df.columns]
+        id_candidates = [c for c in ["EmployeeNumber", "EmployeeID", "Employee_ID", "Employee Id", "ID"] if c in df.columns]
+        name_col = name_candidates[0] if name_candidates else None
+        id_col = id_candidates[0] if id_candidates else None
+
+        def _employee_label(row, row_index):
+            name = str(row.get(name_col, "")).strip() if name_col else ""
+            emp_id = str(row.get(id_col, "")).strip() if id_col else ""
+            if name and name.lower() != "nan":
+                return f"{name} | ID: {emp_id}" if emp_id and emp_id.lower() != "nan" else name
+            if emp_id and emp_id.lower() != "nan":
+                return f"Employee ID: {emp_id}"
+            return f"Employee record #{row_index + 1}"
+
+        employee_rows = df.copy().reset_index(drop=False).rename(columns={"index": "_source_index"})
+        employee_rows["_search_label"] = [
+            _employee_label(row, int(row["_source_index"]) if pd.notna(row["_source_index"]) else i)
+            for i, (_, row) in enumerate(employee_rows.iterrows())
+        ]
+        search_query = st.text_input(
+            "Search employee by name or ID",
+            placeholder="Type employee name or ID...",
+            key="sim_employee_search"
+        )
+        if search_query.strip():
+            searchable = employee_rows["_search_label"].str.contains(search_query.strip(), case=False, na=False, regex=False)
+            if id_col:
+                searchable = searchable | employee_rows[id_col].astype(str).str.contains(search_query.strip(), case=False, na=False, regex=False)
+            if name_col:
+                searchable = searchable | employee_rows[name_col].astype(str).str.contains(search_query.strip(), case=False, na=False, regex=False)
+            employee_options_df = employee_rows[searchable].copy()
+        else:
+            employee_options_df = employee_rows.copy()
+
+        if employee_options_df.empty:
+            st.warning("No employee matched that name or ID. Check the spelling or search using the employee ID.")
+        else:
+            option_labels = employee_options_df["_search_label"].tolist()
+            selected_label = st.selectbox(
+                "Select employee record",
+                option_labels,
+                key="sim_selected_employee"
+            )
+            selected_row = employee_options_df.loc[
+                employee_options_df["_search_label"] == selected_label
+            ].iloc[0]
+            selected_index = int(selected_row["_source_index"])
+            employee = df.loc[selected_index].copy()
+
+            st.subheader("Selected Employee Profile")
+            profile_cols = [c for c in [
+                name_col, id_col, "Department", "JobRole", "MonthlyIncome",
+                "TotalWorkingYears", "YearsAtCompany", "YearsInCurrentRole",
+                "OverTime", "JobSatisfaction", "EnvironmentSatisfaction",
+                "WorkLifeBalance", "TrainingTimesLastYear"
+            ] if c and c in df.columns]
+            profile = pd.DataFrame({
+                "Field": profile_cols,
+                "Value": [str(employee.get(c, "Not available")) for c in profile_cols]
+            })
+            st.dataframe(profile, use_container_width=True, hide_index=True)
+
+            # Train a dedicated inference pipeline on all labelled historical rows.
+            # Protected/demographic fields and identifiers are excluded from this individual signal.
+            predicted_probability = None
+            model_note = ""
+            if "Attrition" in df.columns:
+                try:
+                    ml_data = df.copy()
+                    target_text = ml_data["Attrition"].astype("string").str.strip().str.lower()
+                    target = target_text.map({
+                        "yes": 1, "no": 0, "1": 1, "0": 0,
+                        "true": 1, "false": 0, "left": 1, "stayed": 0, "exited": 1
+                    })
+                    valid = target.notna()
+                    excluded = set([
+                        "Attrition", "Age", "Gender", "MaritalStatus",
+                        "EmployeeNumber", "EmployeeID", "Employee_ID", "Employee Id", "ID",
+                        "EmployeeName", "Employee Name", "Name", "FullName", "Full Name",
+                        "EmployeeCount", "StandardHours", "Over18"
+                    ])
+                    feature_frame = ml_data.drop(
+                        columns=[c for c in ml_data.columns if c in excluded],
+                        errors="ignore"
+                    ).loc[valid].copy()
+                    y_all = target.loc[valid].astype(int)
+                    for c in feature_frame.columns:
+                        if c in [
+                            "MonthlyIncome", "YearsAtCompany", "TotalWorkingYears",
+                            "DistanceFromHome", "DailyRate", "HourlyRate", "MonthlyRate",
+                            "PercentSalaryHike", "YearsInCurrentRole",
+                            "YearsSinceLastPromotion", "YearsWithCurrManager",
+                            "JobLevel", "NumCompaniesWorked", "StockOptionLevel",
+                            "TrainingTimesLastYear", "JobInvolvement", "JobSatisfaction",
+                            "EnvironmentSatisfaction", "RelationshipSatisfaction",
+                            "WorkLifeBalance", "PerformanceRating"
+                        ]:
+                            feature_frame[c] = pd.to_numeric(feature_frame[c], errors="coerce")
+                    feature_frame = feature_frame.dropna(axis=1, how="all")
+                    if len(feature_frame) >= 10 and y_all.nunique() == 2 and y_all.value_counts().min() >= 2 and len(feature_frame.columns):
+                        numeric_features = feature_frame.select_dtypes(include=["number"]).columns.tolist()
+                        categorical_features = feature_frame.select_dtypes(include=["object", "category", "bool", "string"]).columns.tolist()
+                        transformers = []
+                        if numeric_features:
+                            transformers.append(("num", Pipeline([("imputer", SimpleImputer(strategy="median"))]), numeric_features))
+                        if categorical_features:
+                            transformers.append(("cat", Pipeline([
+                                ("imputer", SimpleImputer(strategy="most_frequent")),
+                                ("encoder", OneHotEncoder(handle_unknown="ignore"))
+                            ]), categorical_features))
+                        if transformers:
+                            inference_model = Pipeline([
+                                ("preprocessor", ColumnTransformer(transformers=transformers, remainder="drop")),
+                                ("classifier", RandomForestClassifier(
+                                    n_estimators=200, random_state=42,
+                                    class_weight="balanced", n_jobs=-1
+                                ))
+                            ])
+                            inference_model.fit(feature_frame, y_all)
+                            selected_features = employee.reindex(feature_frame.columns).to_frame().T
+                            for c in numeric_features:
+                                selected_features[c] = pd.to_numeric(selected_features[c], errors="coerce")
+                            classes = list(inference_model.named_steps["classifier"].classes_)
+                            if 1 in classes:
+                                predicted_probability = float(
+                                    inference_model.predict_proba(selected_features)[0][classes.index(1)] * 100
+                                )
+                                model_note = "Dedicated Random Forest inference model trained on all labelled historical rows. This is an estimate, not a validated probability of an individual leaving."
+                    if predicted_probability is None:
+                        model_note = "A reliable individual model estimate is unavailable: the dataset needs at least 10 labelled records, both attrition classes, and usable predictor columns."
+                except Exception as prediction_error:
+                    model_note = f"Model estimate unavailable for this dataset: {prediction_error}"
+
+            st.subheader("Attrition Analysis")
+            historical_status = str(employee.get("Attrition", "Not available")) if "Attrition" in df.columns else "Not available"
+            st.write(f"**Historical dataset status:** {historical_status}")
+            if predicted_probability is not None:
+                risk_level = "Low Risk" if predicted_probability < 40 else ("Medium Risk" if predicted_probability < 70 else "High Risk")
+                r1, r2 = st.columns(2)
+                r1.metric("Model-estimated attrition risk", f"{predicted_probability:.1f}%")
+                r2.metric("Risk category", risk_level)
+                st.progress(max(0.0, min(1.0, predicted_probability / 100)))
+            else:
+                st.info("No individual ML risk score is shown.")
+            st.caption(model_note)
+
+            st.subheader("If This Employee Leaves — Cost Scenario")
+            st.caption("Enter your organisation's assumptions. Amounts use the same unspecified currency/units as the employee dataset.")
+            monthly_salary = pd.to_numeric(pd.Series([employee.get("MonthlyIncome", average_salary if "average_salary" in locals() else 0)]), errors="coerce").iloc[0]
+            monthly_salary = float(monthly_salary) if pd.notna(monthly_salary) else 0.0
+            c1, c2 = st.columns(2)
+            with c1:
+                recruitment_cost = st.number_input("Recruitment / sourcing cost", min_value=0, value=30000, step=5000, key="sim_recruitment_cost")
+                onboarding_cost = st.number_input("Training & onboarding cost", min_value=0, value=20000, step=5000, key="sim_onboarding_cost")
+            with c2:
+                productivity_months = st.number_input("Productivity gap (months)", min_value=0.0, max_value=12.0, value=2.0, step=0.5, key="sim_productivity_months")
+                productivity_loss_pct = st.slider("Estimated productivity shortfall (%)", 0, 100, 50, key="sim_productivity_loss_pct")
+            productivity_loss = monthly_salary * productivity_months * productivity_loss_pct / 100
+            transition_cost = st.number_input("Other transition / overtime cost", min_value=0, value=10000, step=5000, key="sim_transition_cost")
+            total_exit_cost = float(recruitment_cost + onboarding_cost + productivity_loss + transition_cost)
+            cost_df = pd.DataFrame([
+                {"Cost component": "Recruitment / sourcing", "Estimated cost": recruitment_cost},
+                {"Cost component": "Training & onboarding", "Estimated cost": onboarding_cost},
+                {"Cost component": "Productivity gap", "Estimated cost": productivity_loss},
+                {"Cost component": "Transition / overtime", "Estimated cost": transition_cost},
+                {"Cost component": "TOTAL ESTIMATED COST", "Estimated cost": total_exit_cost}
+            ])
+            cost_cols = st.columns(3)
+            cost_cols[0].metric("Employee monthly income", f"{monthly_salary:,.0f}")
+            cost_cols[1].metric("Estimated replacement cost", f"{total_exit_cost:,.0f}")
+            cost_cols[2].metric("Annualised salary value", f"{monthly_salary * 12:,.0f}")
+            st.dataframe(cost_df, use_container_width=True, hide_index=True)
+            st.bar_chart(cost_df.iloc[:-1].set_index("Cost component")["Estimated cost"])
+
+            st.subheader("Internal Replacement Finder")
+            if "JobRole" in df.columns and pd.notna(employee.get("JobRole")):
+                same_role = df[
+                    (df["JobRole"].astype(str) == str(employee.get("JobRole"))) &
+                    (df.index != selected_index)
+                ].copy()
+                if "Attrition" in same_role.columns:
+                    active_mask = ~same_role["Attrition"].astype(str).str.strip().str.lower().isin(["yes", "1", "true", "left", "exited"])
+                    same_role = same_role[active_mask]
+                experience_col = "TotalWorkingYears" if "TotalWorkingYears" in df.columns else ("YearsAtCompany" if "YearsAtCompany" in df.columns else None)
+                if experience_col and not same_role.empty:
+                    target_exp = pd.to_numeric(pd.Series([employee.get(experience_col)]), errors="coerce").iloc[0]
+                    same_role["_experience_gap"] = (
+                        pd.to_numeric(same_role[experience_col], errors="coerce") - target_exp
+                    ).abs() if pd.notna(target_exp) else 0
+                    same_role = same_role.sort_values("_experience_gap", na_position="last")
+                if not same_role.empty:
+                    st.write(f"Potential internal matches for **{employee.get('JobRole')}** (same job role; current/stayed records only where attrition status exists):")
+                    replacement_cols = [c for c in [name_col, id_col, "Department", "JobRole", experience_col, "YearsAtCompany", "MonthlyIncome", "JobLevel"] if c and c in same_role.columns]
+                    st.dataframe(same_role[replacement_cols].head(5), use_container_width=True, hide_index=True)
+                    st.caption("These are role-based planning matches, not confirmed vacancies, skill assessments, or automatic transfer recommendations.")
+                else:
+                    st.info("No suitable same-role internal record was found in the current dataset.")
+                    st.write(f"**External hiring profile to consider:** recruit for the **{employee.get('JobRole')}** role in **{employee.get('Department', 'the relevant department')}**, and validate role-specific skills, experience, and qualifications through the normal hiring process.")
+            else:
+                st.info("The dataset has no usable JobRole value for this employee, so role-based replacement matching is unavailable.")
+
+            st.subheader("HR Retention & Continuity Recommendations")
+            recommendations = []
+            if "OverTime" in df.columns and str(employee.get("OverTime", "")).strip().lower() in ["yes", "true", "1"]:
+                recommendations.append("Review workload, overtime frequency, and recovery time with the employee and manager.")
+            if "JobSatisfaction" in df.columns and pd.notna(employee.get("JobSatisfaction")):
+                recommendations.append("Arrange a confidential check-in to understand the employee's job-satisfaction feedback and practical support needs.")
+            if "WorkLifeBalance" in df.columns and pd.notna(employee.get("WorkLifeBalance")):
+                recommendations.append("Discuss work-life balance and whether scheduling or workload adjustments are appropriate.")
+            if "YearsAtCompany" in df.columns:
+                recommendations.append("Review career development, role progression, and recognition options with the employee.")
+            recommendations.append("Prepare a documented handover and cross-training plan for business continuity; do not assume the employee will leave.")
+            for rec in recommendations:
+                st.write(f"• {rec}")
+            st.warning("Important: model scores are estimates, not facts about an employee. Do not use this score alone for hiring, firing, promotion, compensation, or other individual employment decisions. HR must review context and make all decisions.")
+            audit_event("SIMULATOR_EMPLOYEE_ANALYSIS", f"employee_record_index={selected_index}; risk_estimate={'unavailable' if predicted_probability is None else round(predicted_probability, 1)}; scenario_cost={round(total_exit_cost, 2)}")
+
+
 if page == "Risk & Insights":
     pass
     # MACHINE LEARNING - ATTRITION PREDICTION
@@ -1917,3 +2147,6 @@ if page == "Risk & Insights":
             )
     except Exception as insights_error:
         st.error(f"AI Insights Generator could not complete: {insights_error}")
+
+
+
