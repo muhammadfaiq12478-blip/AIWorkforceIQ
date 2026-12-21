@@ -128,12 +128,147 @@ if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 
 if not st.session_state.authenticated:
-    st.title("🔐 WorkforceIQ Login")
-    st.write("Sign in to access the HR intelligence dashboard.")
-    with st.form("workforceiq_login_form"):
-        login_username = st.text_input("Username")
-        login_password = st.text_input("Password", type="password")
-        login_submit = st.form_submit_button("Login", use_container_width=True)
+    # Login-only UI: recreated from the user's one-page PDF reference.
+    # Authentication, role assignment, session handling and audit logging stay unchanged.
+    st.markdown("""<style>
+    /* Hide Streamlit chrome only while the login screen is visible. */
+    [data-testid="stHeader"], [data-testid="stToolbar"], #MainMenu, footer { visibility:hidden; }
+    [data-testid="stSidebar"] { display:none; }
+    .stApp {
+        background:
+          radial-gradient(ellipse at 12% 17%, rgba(24,91,230,.34), transparent 30%),
+          radial-gradient(ellipse at 87% 85%, rgba(230,25,153,.20), transparent 26%),
+          #05050c !important;
+        color:#eef2ff;
+    }
+    [data-testid="stMain"] .block-container {
+        max-width:1320px; padding:5.2vh 3.2vw 3vh; 
+    }
+    [data-testid="stMain"] .block-container > div { gap:0.8rem; }
+    .login-left { padding:8px 5px 8px 2px; }
+    .login-brand { display:flex; align-items:center; gap:12px; margin:0 0 30px; }
+    .login-brand-icon {
+        width:43px;height:43px;border-radius:13px;display:flex;align-items:center;
+        justify-content:center;background:linear-gradient(145deg,#176dff,#1551d7);
+        box-shadow:0 0 28px rgba(30,105,255,.55);color:white;font-size:22px;font-weight:800;
+    }
+    .login-brand-name { color:#f2f5ff;font-size:20px;font-weight:800;letter-spacing:-.6px; }
+    .login-brand-name span { color:#f12aa4; }
+    .login-headline { color:#f2f5ff;font-size:clamp(36px,4.25vw,56px);font-weight:800;
+        letter-spacing:-2.4px;line-height:1.08;margin:0 0 25px; }
+    .login-headline span { display:block;color:#f02aa5;text-shadow:0 0 24px rgba(240,42,165,.22); }
+    .login-description { color:#a9b3ca;font-size:16px;line-height:1.75;max-width:490px;margin-bottom:28px; }
+    .login-chart {
+        max-width:510px;padding:18px 17px 19px;border:1px solid rgba(35,105,255,.42);
+        border-radius:17px;background:rgba(8,14,33,.72);
+        box-shadow:0 12px 45px rgba(0,0,0,.22),inset 0 0 28px rgba(30,91,210,.045);
+    }
+    .login-chart-top { display:flex;justify-content:space-between;align-items:center;
+        color:#e9edfa;font-size:12px;font-weight:700;margin-bottom:22px; }
+    .login-live { color:#f05aaa;border:1px solid rgba(240,42,165,.48);border-radius:20px;
+        padding:4px 10px;font-size:10px;font-weight:700; }
+    .login-bars { height:110px;display:flex;align-items:flex-end;gap:8px; }
+    .login-bar { flex:1;border-radius:6px 6px 5px 5px;background:#216cf4;
+        box-shadow:0 0 12px rgba(33,108,244,.18); }
+    .login-bar.pink { background:#f02aa5;box-shadow:0 0 20px rgba(240,42,165,.48); }
+    .login-features { display:grid;gap:14px;margin-top:27px;max-width:500px; }
+    .login-feature { display:flex;align-items:center;gap:12px;color:#b7c0d5;font-size:13px; }
+    .login-feature-icon { width:17px;color:#ef2da5;font-size:17px;text-align:center; }
+    /* Login card */
+    [data-testid="stForm"] {
+        background:linear-gradient(145deg,rgba(11,16,37,.97),rgba(13,13,31,.97)) !important;
+        border:1px solid rgba(62,91,221,.72) !important;border-radius:25px !important;
+        padding:30px 28px 23px !important;
+        box-shadow:0 0 0 1px rgba(48,77,210,.10),0 24px 75px rgba(0,0,0,.52),
+                   0 0 35px rgba(41,73,210,.12),inset 0 1px 0 rgba(255,255,255,.035) !important;
+        max-width:420px;margin:0 auto;
+    }
+    .login-form-title { color:#f4f6ff;font-size:29px;font-weight:800;letter-spacing:-1.1px;margin:0 0 4px; }
+    .login-form-sub { color:#929db7;font-size:13px;margin:0 0 24px; }
+    [data-testid="stForm"] label { color:#b9c2d6 !important;font-size:12px !important; }
+    [data-testid="stTextInput"] input {
+        background:#070a16 !important;color:#f3f5ff !important;
+        border:1px solid #243d82 !important;border-radius:11px !important;
+        min-height:47px;padding-left:13px !important;
+    }
+    [data-testid="stTextInput"] input:focus {
+        border-color:#ec2aa5 !important;box-shadow:0 0 0 1px #ec2aa5,0 0 17px rgba(236,42,165,.23) !important;
+    }
+    [data-testid="stFormSubmitButton"] button {
+        min-height:51px;border:0 !important;border-radius:11px !important;
+        background:linear-gradient(100deg,#216cf4 0%,#a62fc1 57%,#ed249b 100%) !important;
+        color:white !important;font-weight:800 !important;font-size:14px !important;
+        box-shadow:0 8px 25px rgba(207,37,158,.28) !important;
+        transition:transform .2s ease,box-shadow .2s ease;
+    }
+    [data-testid="stFormSubmitButton"] button:hover {
+        transform:translateY(-2px);box-shadow:0 12px 30px rgba(236,36,158,.40) !important;
+    }
+    .login-or { display:flex;align-items:center;gap:12px;color:#8c96ae;font-size:12px;
+        margin:17px 0 15px; }
+    .login-or:before,.login-or:after { content:"";height:1px;flex:1;background:#283047; }
+    .login-google {
+        display:block;text-align:center;text-decoration:none;color:#e3e8f5 !important;
+        border:1px solid #25417f;border-radius:11px;padding:13px 10px;
+        font-size:13px;font-weight:600;background:rgba(12,18,39,.72);
+    }
+    .login-bottom { text-align:center;color:#929db7;font-size:12px;margin-top:21px; }
+    .login-bottom span { color:#ed4aa9;text-decoration:underline; }
+    [data-testid="stAlert"] { background:rgba(14,20,42,.94);border:1px solid rgba(236,42,165,.3);color:#e5eaff; }
+    @media(max-width:850px) {
+        [data-testid="stMain"] .block-container { padding:20px 18px 28px; }
+        .login-brand { margin-bottom:20px; }
+        .login-headline { font-size:39px; }
+        .login-chart { max-width:none; }
+        [data-testid="stForm"] { margin-top:22px; }
+    }
+    </style>""", unsafe_allow_html=True)
+
+    left, right = st.columns([1.15, 0.85], gap="large", vertical_alignment="center")
+    with left:
+        st.markdown("""<div class="login-left">
+          <div class="login-brand">
+            <div class="login-brand-icon">⌁</div>
+            <div class="login-brand-name">WorkForce <span>IQ</span></div>
+          </div>
+          <div class="login-headline">Know your team.<span>Move faster.</span></div>
+          <div class="login-description">One smart dashboard for attendance, performance<br>
+          and workforce insights.</div>
+          <div class="login-chart">
+            <div class="login-chart-top"><span>Performance overview</span><span class="login-live">Live</span></div>
+            <div class="login-bars">
+              <div class="login-bar" style="height:38%"></div>
+              <div class="login-bar" style="height:58%"></div>
+              <div class="login-bar" style="height:45%"></div>
+              <div class="login-bar pink" style="height:75%"></div>
+              <div class="login-bar" style="height:63%"></div>
+              <div class="login-bar pink" style="height:88%"></div>
+              <div class="login-bar" style="height:68%"></div>
+            </div>
+          </div>
+          <div class="login-features">
+            <div class="login-feature"><span class="login-feature-icon">◷</span>Smart attendance tracking</div>
+            <div class="login-feature"><span class="login-feature-icon">♙</span>Team performance insights</div>
+            <div class="login-feature"><span class="login-feature-icon">⬡</span>Secure role-based access</div>
+          </div>
+        </div>""", unsafe_allow_html=True)
+
+    with right:
+        with st.form("workforceiq_login_form"):
+            st.markdown("""<div class="login-form-title">Welcome back</div>
+            <div class="login-form-sub">Sign in to your dashboard</div>""", unsafe_allow_html=True)
+            login_username = st.text_input("Email", placeholder="✉  name@company.com")
+            login_password = st.text_input("Password", type="password", placeholder="Enter your password")
+            remember_col, forgot_col = st.columns([1, 1])
+            with remember_col:
+                st.checkbox("Remember me", value=False, key="workforceiq_remember_me")
+            with forgot_col:
+                st.markdown("<div style='text-align:right;color:#e45aa9;font-size:12px;padding-top:7px;text-decoration:underline'>Forgot password?</div>", unsafe_allow_html=True)
+            login_submit = st.form_submit_button("Sign in", use_container_width=True)
+            st.markdown("""<div class="login-or">or</div>
+            <div class="login-google">Continue with Google</div>
+            <div class="login-bottom">New here? <span>Create account</span></div>""", unsafe_allow_html=True)
+
     if login_submit:
         accounts = auth_accounts()
         account = accounts.get(login_username.strip())
@@ -145,7 +280,6 @@ if not st.session_state.authenticated:
             st.rerun()
         else:
             st.error("Incorrect username or password.")
-    st.warning("Local demo credentials: Admin = admin / admin123 · HR = hr / hr123. These are for local testing only. Before any public deployment, set unique credentials in .streamlit/secrets.toml and use persistent, protected storage.")
     st.stop()
 
 with st.sidebar:
