@@ -1,4 +1,4 @@
-
+﻿
 import streamlit as st
 import pandas as pd
 import io
@@ -22,7 +22,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 
 st.set_page_config(
     page_title="WorkforceIQ | HR Intelligence",
-    page_icon="📊",
+    page_icon="ðŸ“Š",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -228,7 +228,7 @@ if not st.session_state.authenticated:
     with left:
         st.markdown("""<div class="login-left">
           <div class="login-brand">
-            <div class="login-brand-icon">⌁</div>
+            <div class="login-brand-icon">âŒ</div>
             <div class="login-brand-name">WorkForce <span>IQ</span></div>
           </div>
           <div class="login-headline">Know your team.<span>Move faster.</span></div>
@@ -247,9 +247,9 @@ if not st.session_state.authenticated:
             </div>
           </div>
           <div class="login-features">
-            <div class="login-feature"><span class="login-feature-icon">◷</span>Smart attendance tracking</div>
-            <div class="login-feature"><span class="login-feature-icon">♙</span>Team performance insights</div>
-            <div class="login-feature"><span class="login-feature-icon">⬡</span>Secure role-based access</div>
+            <div class="login-feature"><span class="login-feature-icon">â—·</span>Smart attendance tracking</div>
+            <div class="login-feature"><span class="login-feature-icon">â™™</span>Team performance insights</div>
+            <div class="login-feature"><span class="login-feature-icon">â¬¡</span>Secure role-based access</div>
           </div>
         </div>""", unsafe_allow_html=True)
 
@@ -257,7 +257,7 @@ if not st.session_state.authenticated:
         with st.form("workforceiq_login_form"):
             st.markdown("""<div class="login-form-title">Welcome back</div>
             <div class="login-form-sub">Sign in to your dashboard</div>""", unsafe_allow_html=True)
-            st.text_input("Username", placeholder="Enter your username")
+            login_username = st.text_input("Username", placeholder="Enter your username")
             login_password = st.text_input("Password", type="password", placeholder="Enter your password")
             remember_col, forgot_col = st.columns([1, 1])
             with remember_col:
@@ -335,7 +335,7 @@ if page == "Employees & Data":
     # ==========================================
     st.divider()
     st.title("HR Data Management")
-    st.caption(f"Active dataset: {st.session_state.get('active_dataset_name', 'employees.csv')} · {len(df):,} records · {len(df.columns)} columns")
+    st.caption(f"Active dataset: {st.session_state.get('active_dataset_name', 'employees.csv')} Â· {len(df):,} records Â· {len(df.columns)} columns")
 
     with st.expander("1. Upload your own HR Excel / CSV file", expanded=False):
         uploaded_hr_file = st.file_uploader("Choose an HR file", type=["csv", "xlsx", "xls"], key="phase3_hr_upload")
@@ -414,7 +414,7 @@ if page == "Employees & Data":
         st.write(f"**{len(filtered_employees):,} matching employees**")
         st.dataframe(filtered_employees, use_container_width=True, hide_index=True)
         csv_bytes = filtered_employees.to_csv(index=False).encode("utf-8-sig")
-        st.download_button("⬇️ Download filtered employee records (CSV)", csv_bytes, "WorkforceIQ_Filtered_Employees.csv", "text/csv", key="phase3_filtered_csv")
+        st.download_button("â¬‡ï¸ Download filtered employee records (CSV)", csv_bytes, "WorkforceIQ_Filtered_Employees.csv", "text/csv", key="phase3_filtered_csv")
         if st.button("Record search in audit history", key="phase3_audit_search"):
             audit_event("EMPLOYEE_SEARCH", f"query={search_text}; matches={len(filtered_employees)}")
             st.success("Search recorded in audit history.")
@@ -448,10 +448,10 @@ if page == "Employees & Data":
             except Exception as report_error:
                 st.error(f"Report generation failed: {report_error}. For Excel, install openpyxl: python -m pip install openpyxl")
         if "phase3_report_bytes" in st.session_state:
-            st.download_button("⬇️ Download prepared report", st.session_state.phase3_report_bytes,
+            st.download_button("â¬‡ï¸ Download prepared report", st.session_state.phase3_report_bytes,
                 st.session_state.phase3_report_filename, st.session_state.phase3_report_mime, key="phase3_download_report")
         if st.session_state.role == "Admin":
-            st.subheader("Admin — Audit History")
+            st.subheader("Admin â€” Audit History")
             with get_db_connection() as conn:
                 audit_df = pd.read_sql_query("SELECT event_time, username, role, action, details FROM audit_log ORDER BY id DESC LIMIT 500", conn)
                 uploads_df = pd.read_sql_query("SELECT uploaded_at, username, filename, rows_count, columns_count, missing_cells, duplicate_rows FROM uploads ORDER BY id DESC LIMIT 200", conn)
@@ -462,7 +462,7 @@ if page == "Employees & Data":
             st.dataframe(uploads_df, use_container_width=True, hide_index=True)
             st.write("Generated reports")
             st.dataframe(reports_df, use_container_width=True, hide_index=True)
-            st.download_button("⬇️ Export audit history (CSV)", audit_df.to_csv(index=False).encode("utf-8-sig"), "WorkforceIQ_Audit_History.csv", "text/csv", key="phase3_audit_export")
+            st.download_button("â¬‡ï¸ Export audit history (CSV)", audit_df.to_csv(index=False).encode("utf-8-sig"), "WorkforceIQ_Audit_History.csv", "text/csv", key="phase3_audit_export")
         else:
             st.info("Audit history is restricted to Admin accounts.")
 
@@ -484,7 +484,7 @@ if page == "Assistant":
     )
 
     voice_audio = st.audio_input(
-        "🎤 Record your employee-data question",
+        "ðŸŽ¤ Record your employee-data question",
         sample_rate=16000,
         key="workforceiq_voice_agent"
     )
@@ -727,7 +727,7 @@ if page == "Assistant":
             )
             show_records = False
 
-        st.subheader("🤖 Voice Agent Response")
+        st.subheader("ðŸ¤– Voice Agent Response")
         st.success(response_text)
 
         if applied_filters:
@@ -742,13 +742,13 @@ if page == "Assistant":
             st.warning(f"Could not generate spoken response. Check internet connection. Details: {exc}")
 
         if show_records:
-            st.subheader("📋 Employee Records")
+            st.subheader("ðŸ“‹ Employee Records")
             st.write(f"**Total matching records: {len(result):,}**")
             if not result.empty:
                 st.dataframe(result, use_container_width=True, hide_index=True)
                 csv_bytes = result.to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
-                    "📥 Download all matching records (CSV)",
+                    "ðŸ“¥ Download all matching records (CSV)",
                     data=csv_bytes,
                     file_name="workforce_employee_records.csv",
                     mime="text/csv",
@@ -1557,7 +1557,7 @@ if page == "Simulator":
                 st.info("No individual ML risk score is shown.")
             st.caption(model_note)
 
-            st.subheader("If This Employee Leaves — Cost Scenario")
+            st.subheader("If This Employee Leaves â€” Cost Scenario")
             st.caption("Enter your organisation's assumptions. Amounts use the same unspecified currency/units as the employee dataset.")
             monthly_salary = pd.to_numeric(pd.Series([employee.get("MonthlyIncome", average_salary if "average_salary" in locals() else 0)]), errors="coerce").iloc[0]
             monthly_salary = float(monthly_salary) if pd.notna(monthly_salary) else 0.0
@@ -1624,7 +1624,7 @@ if page == "Simulator":
                 recommendations.append("Review career development, role progression, and recognition options with the employee.")
             recommendations.append("Prepare a documented handover and cross-training plan for business continuity; do not assume the employee will leave.")
             for rec in recommendations:
-                st.write(f"• {rec}")
+                st.write(f"â€¢ {rec}")
             st.warning("Important: model scores are estimates, not facts about an employee. Do not use this score alone for hiring, firing, promotion, compensation, or other individual employment decisions. HR must review context and make all decisions.")
             audit_event("SIMULATOR_EMPLOYEE_ANALYSIS", f"employee_record_index={selected_index}; risk_estimate={'unavailable' if predicted_probability is None else round(predicted_probability, 1)}; scenario_cost={round(total_exit_cost, 2)}")
 
@@ -1699,7 +1699,7 @@ if page == "Risk & Insights":
                     st.subheader("Confusion Matrix")
                     cm = confusion_matrix(y_test, predictions, labels=[0, 1])
                     st.dataframe(pd.DataFrame(cm, index=["Actual Stayed", "Actual Left"], columns=["Predicted Stayed", "Predicted Left"]), use_container_width=True)
-                    st.caption("Random Forest · 80/20 stratified holdout split · random state 42. Performance is dataset-specific and does not establish causal relationships.")
+                    st.caption("Random Forest Â· 80/20 stratified holdout split Â· random state 42. Performance is dataset-specific and does not establish causal relationships.")
 
                     # Report only held-out test employees here; never label in-sample scores as independent predictions.
                     if hasattr(model, "predict_proba") and 1 in list(model.named_steps["classifier"].classes_):
@@ -1742,7 +1742,7 @@ if page == "Reports":
     # WORKFORCEIQ PDF HR REPORT GENERATOR
     # ==========================================
     st.divider()
-    st.title("📄 WorkforceIQ PDF HR Report Generator")
+    st.title("ðŸ“„ WorkforceIQ PDF HR Report Generator")
     st.write(
         "Generate a professional PDF report containing workforce KPIs, department "
         "statistics, attrition analysis, overtime insights and dataset quality details."
@@ -1943,7 +1943,7 @@ if page == "Reports":
             ot_count = int(dataframe["OverTime"].astype(str).str.strip().str.lower().eq("yes").sum())
             observations.append(f"{ot_count:,} employees are recorded as working overtime.")
         for item in observations:
-            story.append(Paragraph("• " + item.replace("&", "&amp;"), styles["BodyText"]))
+            story.append(Paragraph("â€¢ " + item.replace("&", "&amp;"), styles["BodyText"]))
             story.append(Spacer(1, 2 * mm))
 
         if include_sample and not dataframe.empty:
@@ -2011,7 +2011,7 @@ if page == "Reports":
 
     if st.session_state.get("workforceiq_pdf_report"):
         st.download_button(
-            label="⬇️ Download WorkforceIQ HR Report (PDF)",
+            label="â¬‡ï¸ Download WorkforceIQ HR Report (PDF)",
             data=st.session_state["workforceiq_pdf_report"],
             file_name="WorkforceIQ_HR_Analytics_Report.pdf",
             mime="application/pdf",
@@ -2027,7 +2027,7 @@ if page == "Risk & Insights":
     # ==========================================
 
     st.divider()
-    st.title("🚦 Employee Risk Monitoring")
+    st.title("ðŸš¦ Employee Risk Monitoring")
     st.write(
         "Monitor model-estimated attrition risk across employees and departments. "
         "Risk scores are estimates from historical patterns, not certainty or a "
@@ -2139,7 +2139,7 @@ if page == "Risk & Insights":
     pass
     # WORKFORCEIQ - AUTOMATED AI-STYLE HR INSIGHTS
     # ==========================================
-    st.title("💡 WorkforceIQ AI Insights Generator")
+    st.title("ðŸ’¡ WorkforceIQ AI Insights Generator")
     st.write(
         "Automatically discover important workforce patterns, attrition trends, "
         "salary differences and data-quality issues from the loaded HR dataset."
@@ -2233,7 +2233,7 @@ if page == "Risk & Insights":
             if age_col and pd.api.types.is_numeric_dtype(insights_df[age_col]):
                 youngest_avg = insights_df.loc[insights_df[age_col] <= insights_df[age_col].quantile(0.25), age_col].mean()
                 oldest_avg = insights_df.loc[insights_df[age_col] >= insights_df[age_col].quantile(0.75), age_col].mean()
-                insight_metrics.append({"Metric": "Age range", "Finding": f"{insights_df[age_col].min():.0f}–{insights_df[age_col].max():.0f}", "Details": f"Average age: {insights_df[age_col].mean():.1f}"})
+                insight_metrics.append({"Metric": "Age range", "Finding": f"{insights_df[age_col].min():.0f}â€“{insights_df[age_col].max():.0f}", "Details": f"Average age: {insights_df[age_col].mean():.1f}"})
                 if tenure_col and pd.api.types.is_numeric_dtype(insights_df[tenure_col]):
                     insight_messages.append(("Workforce experience", f"Average company tenure is {insights_df[tenure_col].mean():.1f} years. The middle 50% age groups average {youngest_avg:.1f} and {oldest_avg:.1f} years respectively."))
 
@@ -2261,14 +2261,14 @@ if page == "Risk & Insights":
                 risk_values = pd.to_numeric(risk_results["Attrition Risk (%)"], errors="coerce").dropna()
                 if not risk_values.empty:
                     high_risk_count = int((risk_values >= 70).sum())
-                    st.subheader("Model-Based Risk Signal — Held-out Records")
+                    st.subheader("Model-Based Risk Signal â€” Held-out Records")
                     st.metric("High predicted-risk records", f"{high_risk_count:,}", f"{high_risk_count / len(risk_values) * 100:.1f}% of held-out records")
                     st.caption("This summary uses held-out test records only. Predicted risk is an estimate, not a confirmed outcome or causal explanation.")
 
             # Export the generated findings as a portable CSV.
             insights_export = pd.DataFrame(insight_metrics)
             st.download_button(
-                "⬇️ Download AI Insights Summary (CSV)",
+                "â¬‡ï¸ Download AI Insights Summary (CSV)",
                 data=insights_export.to_csv(index=False).encode("utf-8-sig"),
                 file_name="WorkforceIQ_AI_Insights_Summary.csv",
                 mime="text/csv",
@@ -2281,6 +2281,7 @@ if page == "Risk & Insights":
             )
     except Exception as insights_error:
         st.error(f"AI Insights Generator could not complete: {insights_error}")
+
 
 
 
